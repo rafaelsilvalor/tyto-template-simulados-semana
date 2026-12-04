@@ -4,7 +4,10 @@ import { defineTemplate, parseFormats, parseManifest } from '@tyto/core';
 import { compileTemplate } from '@tyto/template-kit/testing';
 import { describe, expect, it } from 'vitest';
 
+import { build as buildWritten } from '../src/simulados.js';
 import { build } from '../src/template.js';
+
+import type { TemplateBuild } from '@tyto/core';
 
 /**
  * The faces the manifest declares are the ones the composition draws (Tyto ADR 0048).
@@ -18,12 +21,11 @@ import { build } from '../src/template.js';
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-const manifest = parseManifest(
-  read('../templates/simulados-semana/manifest.yaml'),
-  'manifest.yaml',
-);
-if (!manifest.ok) throw new Error(manifest.error.map((item) => item.message).join('\n'));
-const template = defineTemplate(manifest.value, build);
+const manifestOf = (name: string) => {
+  const manifest = parseManifest(read(`../templates/${name}/manifest.yaml`), 'manifest.yaml');
+  if (!manifest.ok) throw new Error(manifest.error.map((item) => item.message).join('\n'));
+  return manifest.value;
+};
 const parsedFormats = parseFormats(read('../templates/formats.yaml'), 'formats.yaml');
 if (!parsedFormats.ok) throw new Error(parsedFormats.error.map((item) => item.message).join('\n'));
 const formats = parsedFormats.value;
@@ -43,21 +45,27 @@ function facesIn(node: unknown, found = new Set<string>()): Set<string> {
   return found;
 }
 
-describe('the declared faces', () => {
-  it('cover every face the examples draw, signature and note included', async () => {
+const CASES: readonly { name: string; draw: TemplateBuild; examples: readonly string[] }[] = [
+  { name: 'simulados-semana', draw: build, examples: ['roxo', 'ocre', 'vinho'] },
+  // `cfc` draws the story's call and the signature, `padrao` neither.
+  { name: 'simulados', draw: buildWritten, examples: ['cfc', 'padrao'] },
+];
+
+describe.each(CASES)('the faces $name declares', ({ name, draw, examples }) => {
+  it('cover every face the examples draw, signature, note and bold included', async () => {
+    const manifest = manifestOf(name);
+    const template = defineTemplate(manifest, draw);
     const drawn = new Set<string>();
-    for (const name of ['roxo', 'ocre', 'vinho']) {
+    for (const example of examples) {
       const result = await compileTemplate({
-        brief: read(`../templates/simulados-semana/examples/${name}.brief`),
+        brief: read(`../templates/${name}/examples/${example}.brief`),
         template,
         formats,
       });
       if (!result.ok) throw new Error(result.error.map((item) => item.message).join('\n'));
       facesIn(result.value.scene, drawn);
     }
-    const declared = (manifest.value.faces ?? []).map(
-      (face) => `${face.family} ${String(face.weight)}`,
-    );
+    const declared = (manifest.faces ?? []).map((face) => `${face.family} ${String(face.weight)}`);
 
     expect(drawn.size).toBeGreaterThan(0);
     expect([...drawn].sort()).toEqual([...declared].sort());

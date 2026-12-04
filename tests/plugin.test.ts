@@ -51,7 +51,7 @@ describe('the plugin', () => {
     expect(harness.manifest.permissions).toEqual(['font:CircularXX']);
   });
 
-  it('registers one pack, read from templates/, that draws its templates itself', () => {
+  it('registers one pack, read from templates/, that draws both its templates itself', () => {
     const packs = harness.host.registry.templatePacks();
 
     expect(packs.map((pack) => [pack.id, pack.directory])).toEqual([
@@ -62,6 +62,14 @@ describe('the plugin', () => {
 
   it('draws a story from the bundle, a 1080×1920 frame, across the isolation protocol', async () => {
     const answer = await build()('simulados-semana', call, [], NO_SHIPPED_FILES);
+    if (!answer.ok) throw new Error(answer.error.map((item) => item.message).join('\n'));
+
+    expect(answer.value.frame.size).toEqual({ w: 1080, h: 1920 });
+    expect(answer.value.frame.children.length).toBeGreaterThan(0);
+  });
+
+  it('draws simulados from the same bundle, a 1080×1920 frame', async () => {
+    const answer = await build()('simulados', call, [], NO_SHIPPED_FILES);
     if (!answer.ok) throw new Error(answer.error.map((item) => item.message).join('\n'));
 
     expect(answer.value.frame.size).toEqual({ w: 1080, h: 1920 });

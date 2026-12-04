@@ -4,43 +4,6 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/.pnpm/@rafaelsilvalor+tyto-house-style@0.9.0/node_modules/@rafaelsilvalor/tyto-house-style/dist/chunk-3KKHXN6D.js
-var PAPER = "#fbfbfb";
-var INK = "#000000";
-var ZEBRA = "#f2f2f4";
-var ON_ACCENT = "#ffffff";
-var SIGNATURE_INK = "#8c8ca1";
-var TITLE = {
-  /** Line box, as a multiple of the size: tight, as display type is set. */
-  lineHeight: 1.06,
-  tracking: -0.01,
-  /** The most lines the title may take before it is set smaller. */
-  maxLines: 3,
-  /** The smallest the title is set, whatever the table needs. */
-  floor: 40,
-  ceiling: 96,
-  /**
-   * The title is never more than this many times the body size, so a short table does not
-   * sit under a shouting title. 62 over 22: the approved table art.
-   */
-  perBody: 62 / 22,
-  /** Room on each side of the title, inside the page's. */
-  inset: 20,
-  /** Title → table. */
-  gap: 20
-};
-var BODY = {
-  /** The readable floor: below it the table is drawn anyway, and reported (ADR 0058). */
-  floor: 16,
-  ceiling: 34,
-  /** The fit loop's resolution, in px. */
-  step: 0.5,
-  lineHeight: 1.25,
-  /** Padding inside a cell, in em. */
-  padding: { block: 0.8, inline: 0.5 }
-};
-var OPTICAL_DROP = 0.15;
-
 // node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/external.js
 var external_exports = {};
 __export(external_exports, {
@@ -22335,6 +22298,10 @@ function runsOf(text2, base2, options = {}) {
   append(runs, text2, base2, options);
   return runs;
 }
+function colorValue(context, name, fallback) {
+  const value = context.values?.[name];
+  return typeof value === "string" ? value : fallback;
+}
 
 // node_modules/.pnpm/@rafaelsilvalor+tyto-core@0.59.0/node_modules/@rafaelsilvalor/tyto-core/dist/template.js
 function base(options) {
@@ -22437,6 +22404,43 @@ function frame(options) {
     ...options.background !== void 0 ? { background: options.background } : {}
   };
 }
+
+// node_modules/.pnpm/@rafaelsilvalor+tyto-house-style@0.9.0/node_modules/@rafaelsilvalor/tyto-house-style/dist/chunk-3KKHXN6D.js
+var PAPER = "#fbfbfb";
+var INK = "#000000";
+var ZEBRA = "#f2f2f4";
+var ON_ACCENT = "#ffffff";
+var SIGNATURE_INK = "#8c8ca1";
+var TITLE = {
+  /** Line box, as a multiple of the size: tight, as display type is set. */
+  lineHeight: 1.06,
+  tracking: -0.01,
+  /** The most lines the title may take before it is set smaller. */
+  maxLines: 3,
+  /** The smallest the title is set, whatever the table needs. */
+  floor: 40,
+  ceiling: 96,
+  /**
+   * The title is never more than this many times the body size, so a short table does not
+   * sit under a shouting title. 62 over 22: the approved table art.
+   */
+  perBody: 62 / 22,
+  /** Room on each side of the title, inside the page's. */
+  inset: 20,
+  /** Title → table. */
+  gap: 20
+};
+var BODY = {
+  /** The readable floor: below it the table is drawn anyway, and reported (ADR 0058). */
+  floor: 16,
+  ceiling: 34,
+  /** The fit loop's resolution, in px. */
+  step: 0.5,
+  lineHeight: 1.25,
+  /** Padding inside a cell, in em. */
+  padding: { block: 0.8, inline: 0.5 }
+};
+var OPTICAL_DROP = 0.15;
 
 // node_modules/.pnpm/@rafaelsilvalor+tyto-template-kit@0.24.0/node_modules/@rafaelsilvalor/tyto-template-kit/dist/index.js
 function shifted(draft, dx, dy) {
@@ -22546,6 +22550,70 @@ var LABEL_EXCEPTIONS = [
   { name: "a time", pattern: String.raw`\d{1,2}:\d{2}` },
   { name: "a URL", pattern: String.raw`\p{L}[\p{L}\d+.-]*://\S*` }
 ];
+function richTextOfPlain(source) {
+  const inlines = [];
+  let literalStart = 0;
+  let literal2 = "";
+  const flush = (end) => {
+    if (literal2 !== "") {
+      inlines.push({ kind: "text", value: literal2, range: { start: literalStart, end } });
+    }
+    literal2 = "";
+  };
+  const textAt = (value, start) => ({
+    kind: "text",
+    value,
+    range: { start, end: start + value.length }
+  });
+  let at2 = 0;
+  while (at2 < source.length) {
+    if (source.startsWith("**", at2)) {
+      const close = source.indexOf("**", at2 + 2);
+      const inner = close < 0 ? "" : source.slice(at2 + 2, close);
+      if (inner !== "" && !inner.includes("\n")) {
+        flush(at2);
+        inlines.push({
+          kind: "bold",
+          children: [textAt(inner, at2 + 2)],
+          range: { start: at2, end: close + 2 }
+        });
+        at2 = close + 2;
+        literalStart = at2;
+        continue;
+      }
+    }
+    const opening = /^\{([\p{L}\d-]+):([^{}\n]+)\}/u.exec(source.slice(at2));
+    if (opening !== null) {
+      const contentStart = at2 + opening[0].length;
+      const close = source.indexOf("{/}", contentStart);
+      const inner = close < 0 ? "" : source.slice(contentStart, close);
+      if (inner !== "" && !inner.includes("\n") && !inner.includes("{")) {
+        flush(at2);
+        inlines.push({
+          kind: "mark",
+          key: opening[1],
+          value: opening[2],
+          children: [textAt(inner, contentStart)],
+          range: { start: at2, end: close + 3 }
+        });
+        at2 = close + 3;
+        literalStart = at2;
+        continue;
+      }
+    }
+    if (source[at2] === "\n") {
+      flush(at2);
+      inlines.push({ kind: "break", range: { start: at2, end: at2 + 1 } });
+      at2 += 1;
+      literalStart = at2;
+      continue;
+    }
+    literal2 += source[at2];
+    at2 += 1;
+  }
+  flush(at2);
+  return inlines;
+}
 function mark(shape, height, fill, name) {
   const scale = height / shape.box.h;
   return block(
@@ -23485,6 +23553,139 @@ var TABLE_VALUE_DEFAULTS = {
   "signature-ink": SIGNATURE_INK
 };
 
+// src/simulados.ts
+var DESTAQUE_DEFAULT = OCRE.accent;
+var CONVITE_DEFAULT = "Escreva **SIMULADO** nos coment\xE1rios para acessar";
+var build = (context) => {
+  const accent = colorValue(context, "destaque", DESTAQUE_DEFAULT);
+  const story = context.format === "story";
+  const room = context.size.w - MARGIN * 2;
+  const lamina = richTextOf(context, "lamina") ?? [];
+  const table2 = slotTable(examTable(accent), {
+    text: lamina,
+    width: tableWidth2(lamina, context.measure),
+    measure: context.measure
+  });
+  const lastGrid = !story && context.artwork.index === context.artwork.count - 1;
+  const call = story ? markedOf(context, "convite-story") : lastGrid ? markedOf(context, "convite") ?? richTextOfPlain(CONVITE_DEFAULT) : void 0;
+  const body = call === void 0 ? table2 : stack({
+    gap: CTA.gap,
+    items: [table2, callToAction(call, accent, room, context.measure, !story)]
+  });
+  const middle = stack({
+    name: "middle",
+    gap: TITLE2.gap,
+    items: [...titleOf2(context, room), body]
+  });
+  const page = sealed(context.size, sealOf(context));
+  const chrome = story ? void 0 : logo(context.brand, accent);
+  const top = chrome === void 0 ? EDGE.top : EDGE.top + chrome.height + SAFETY;
+  const middleX = (page.size.w - middle.width) / 2;
+  const middleY = Math.max(top, (page.size.h - middle.height) / 2);
+  const words = signatureOf2(context);
+  const signature = words === void 0 ? void 0 : signOff2(words, accent, middle.width);
+  const signatureY = middleY + middle.height + SAFETY;
+  reportOverflow(
+    context.report,
+    signature === void 0 ? middleY + middle.height : signatureY + signature.height,
+    page.size.h
+  );
+  return frame({
+    format: context.format,
+    size: context.size,
+    idPrefix: context.idPrefix,
+    background: solid(PAPER2),
+    children: [
+      ...chrome === void 0 ? [] : [at(middleX, EDGE.top, chrome)],
+      at(middleX, middleY, middle),
+      ...signature === void 0 ? [] : [at(middleX, signatureY, signature)],
+      ...page.seal
+    ]
+  });
+};
+function callToAction(words, accent, width, measure, balloon) {
+  const style2 = { font: FACE, size: TYPE.cta, weight: BOOK, color: accent };
+  const balloonRoom = balloon ? CTA.balloonGap + CTA.balloon : 0;
+  const natural = naturalWidth(words, style2, measure);
+  const pill = natural === void 0 ? width - balloonRoom : Math.min(width - balloonRoom, natural + CTA.padding * 2);
+  const bare = {
+    height: CTA.height,
+    radius: 0,
+    padding: { left: 0, right: 0 },
+    gap: 0
+  };
+  return buttonRow(
+    [
+      {
+        name: "cta-pill",
+        style: { ...bare, radius: CTA.height / 2, stroke: { color: accent, width: CTA.stroke } },
+        words: textBlock(words, { w: pill, h: CTA.height }, style2, {
+          name: "cta",
+          align: "center",
+          valign: "middle",
+          overflow: "shrink"
+        })
+      },
+      // The balloon sits in `words`, as in house-style 0.9.0, until the kit installed here
+      // can hold an icon alone (TYTO-884).
+      ...balloon ? [
+        {
+          name: "cta-balloon",
+          style: bare,
+          words: mark(BALLOON, CTA.balloon, accent, "balloon")
+        }
+      ] : []
+    ],
+    { gap: CTA.balloonGap, name: balloon ? "call-to-comment" : "call-to-link" }
+  );
+}
+function signOff2(words, accent, width) {
+  const line = text({
+    name: "signature",
+    runs: [run(words, { font: FACE, size: TYPE.signature, weight: LIGHT, color: accent })],
+    box: { w: width, h: SIGN_OFF_BOX },
+    align: "left",
+    valign: "top",
+    letterSpacing: SIGNATURE_TRACKING
+  });
+  return block(width, SIGN_OFF_BOX, group({ name: "sign-off", children: [line] }));
+}
+function signatureOf2(context) {
+  const value = richTextOf(context, "assinatura");
+  const words = value === void 0 ? "" : plain(value).replace(/\s+/gu, " ").trim();
+  return words === "" ? void 0 : words;
+}
+function markedOf(context, name) {
+  const value = richTextOf(context, name);
+  if (value === void 0 || plain(value).trim() === "") return void 0;
+  const asWritten = value.every((inline) => inline.kind === "text");
+  return asWritten ? richTextOfPlain(plain(value).trim()) : value;
+}
+function tableWidth2(lamina, measure) {
+  let widest = TABLE.width;
+  for (const group2 of rowGroups(lamina, 1, true, 2)) {
+    for (const [exam = []] of group2.rows) {
+      const natural = naturalWidth(exam, EXAM_STYLE, measure);
+      if (natural === void 0) return TABLE.width;
+      widest = Math.max(widest, natural + TABLE.padding * 2);
+    }
+  }
+  return Math.min(TABLE.maxWidth, widest);
+}
+function titleOf2(context, room) {
+  const titulo = richTextOf(context, "titulo");
+  if (titulo === void 0) return [];
+  const natural = naturalWidth(titulo, TITLE_STYLE, context.measure);
+  const width = natural === void 0 ? room : Math.min(room, natural);
+  return [
+    grownTextBlock(titulo, width, TITLE_LINE, TITLE_STYLE, context.measure, { name: "title" })
+  ];
+}
+function richTextOf(context, name) {
+  const value = context.slots[name]?.value;
+  return value?.kind === "rich-text" ? value.text : void 0;
+}
+
 // src/template.ts
 var FALLBACK = OCRE;
 function noteOf(context) {
@@ -23493,25 +23694,28 @@ function noteOf(context) {
   const text2 = plain(value.text);
   return text2 === "" ? void 0 : text2;
 }
-var build = (context) => {
+var build2 = (context) => {
   const note = noteOf(context);
   const own2 = note === void 0 ? FALLBACK : { ...FALLBACK, signOff: { kind: "note", text: note } };
   return simuladosDaSemana(own2)(context);
 };
 
 // src/index.ts
-var BUILDS = { "simulados-semana": build };
+var BUILDS = {
+  "simulados-semana": build2,
+  simulados: build
+};
 function activate(host) {
   host.registerTemplatePack({
     id: "simulados-semana",
     templates: [],
     directory: "templates",
     build: (template, context) => {
-      const build2 = BUILDS[template];
-      if (build2 === void 0) {
+      const build3 = BUILDS[template];
+      if (build3 === void 0) {
         throw new Error(`simulados-semana draws no template named '${template}'.`);
       }
-      return build2(context);
+      return build3(context);
     }
   });
 }
