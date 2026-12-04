@@ -1,0 +1,19 @@
+---
+template: simulados
+formats: [grid, story]
+---
+// What a brief that writes no brand gets: ocre's accent, no signature line, no call on the
+// story, and the feed's call written as a directive, its `**…**` Bold.
+
+::titulo
+  Agenda de Simulados
+
+::convite
+  Comente **EU QUERO** para receber o link
+
+::lamina
+  Domingo 26/10 | Aplicação às 08h30 & correção às 14h
+  1º Simulado Delegado (Regular) - Matérias Principais
+  1º Simulado TX QC - Pós-edital (Juiz)
+  Sábado 01/11 | Aplicação às 08h30 & correção às 14h
+  1º Simulado Defensoria SP - Pré-edital

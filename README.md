@@ -14,6 +14,28 @@ the brand kit installed on the machine. Without one it draws placeholders and oc
 manifest's brand (Tyto ADR 0063, ADR 0065, ADR 0155). The example briefs carry the neutral copy
 of Tyto's built-in fixtures.
 
+## `simulados`: the same piece, written in the brief
+
+The pack carries a second template, `simulados` (TYTO-927), for a brand that has no
+configuration: the accent is the declared value `destaque`, the signature the `assinatura`
+slot, the feed's call `convite` and the story's call `convite-story`, all written in the brief.
+The brand kit lends it the logo's shape only. In both calls the words marked `**…**` are Bold
+and the rest Regular. `templates/simulados/guide.md` has the rules and an example.
+
+```
+---
+template: simulados
+formats: [grid, story]
+destaque: '#2b314c'
+assinatura: '@marca-exemplo'
+convite: 'Escreva **SIMULADO** nos comentários para acessar'
+convite-story: 'Clique no **link dos stories** para acessar'
+---
+```
+
+A plugin file loads only the templates it names, so it lists `simulados` as its own entry, with
+the same `source` as `simulados-semana`.
+
 ## Use it from a plugin file
 
 A plugin file fetches the template at a tag and names its configurations (Tyto ADR 0151). Put

@@ -1,0 +1,25 @@
+---
+template: simulados
+formats: [grid, story]
+destaque: '#2b314c'
+assinatura: '@marca-exemplo'
+convite: 'Escreva **SIMULADO** nos comentários para acessar'
+convite-story: 'Clique no **link dos stories** para acessar'
+---
+// Every brand difference written in the brief: the accent, the signature and both calls to
+// action, each in the frontmatter. Two slides, so the carousel has a last grid: the feed's
+// call is drawn on the second grid only, and the story's call on both stories.
+//
+// In both calls the words marked `**…**` are Bold and the rest Regular, both in the accent.
+
+::titulo
+  Agenda de Simulados
+
+::lamina
+  Sábado 05/12 | Aplicação às 08h30 & correção às 14h
+  1º Simulado Conselho Alfa - Exame de Suficiência
+  Simulado de Contabilidade Geral
+
+::lamina
+  Domingo 06/12 | Aplicação às 08h30 & correção às 14h
+  2º Simulado Conselho Alfa - Exame de Suficiência
